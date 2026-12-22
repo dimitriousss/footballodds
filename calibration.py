@@ -62,6 +62,7 @@ def plot_reliabilitybydevig(df, book):
     for ax, outcome in zip(axes, OUTCOMES):
         for devig_type in METHODS:
             s = stats_reliability(df, outcome, book, devig_type)
+            s = s[s['n'] >= 50] # small bins are mostly luck so I remove them
             ax.plot(s['pred'], s['obs'] - s['pred'], label=devig_type)
             ax.fill_between(s['pred'], s['lo'] - s['pred'], s['hi'] - s['pred'], alpha=0.15)
         ax.axhline(0, color='k', lw=1, ls='--')
