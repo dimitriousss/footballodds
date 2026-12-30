@@ -1,3 +1,4 @@
+import sqlite3
 import pandas as pd
 import streamlit as st
 import matplotlib.pyplot as plt
@@ -14,6 +15,25 @@ def load_data():
     df = pd.read_parquet("devig3.parquet")
     df["League"] = df["Div"].map(LEAGUES)
     return df
+
+def favourite_bets(): # profit when betting 1 on the favourite every time (SQL query from notebook 4)
+    conn = sqlite3.connect("football.db")
+    result = pd.read_sql("""
+        SELECT Book, COUNT(ID) AS Bets, ROUND(SUM(BetResult), 2) AS Profit, ROUND(100.0 * SUM(BetResult) / COUNT(ID), 2) AS "ROI, %"
+        FROM (
+            SELECT *, CASE WHEN Prediction = Outcome THEN Lead - 1 ELSE -1 END AS BetResult
+            FROM (
+                SELECT o.ID, o.Book, o.Odds AS Lead, o.Prediction, m.Outcome, ROW_NUMBER() OVER (PARTITION BY o.ID, o.Book ORDER BY o.Odds) AS rn
+                FROM odds o
+                JOIN matches m ON o.ID = m.ID
+                WHERE o.Odds IS NOT NULL
+            )
+            WHERE rn = 1
+        )
+        GROUP BY Book
+    """, conn)
+    conn.close()
+    return result
 
 def show(fig):
     st.pyplot(fig)
@@ -85,7 +105,7 @@ tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(
      "How accurate the odds are", "Removing the margin", "Three questions"])
 
 with tab1:
-    st.write("My analysis is a topic that is personally interesting to me, but not trivial or popularity-based. My goal is to share my knowledge and make interesting findings, this app is meant to show my thought process behind each visual finding I made in my research in an engaging format. My full analysis is in the notebooks.")
+    st.write("My analysis is a topic that is personally interesting to me, but not trivial or popularity-based. My goal is to share my knowledge and make interesting findings, this app is meant to show my thought process behind each visual finding I made in my research in an engaging format. More details are in the notebooks.")
     st.write("At the end I answer three questions. After reading, you should be able to answer them too:")
     st.write("1. Are the odds close to what really happens?")
     st.write("2. Do longshots (unlikely results) win less often than their odds suggest?")
@@ -116,6 +136,8 @@ with tab2:
             st.write("Home advantage dropped sharply in the COVID season (2020 - 2021).")
         else:
             st.write("Add the 2020 - 2021 season to see how COVID changed home advantage.")
+    st.write("**About the data:** I cleaned and joined 100 files (5 leagues, 20 seasons). 9 matches had no Bet365 odds, so I removed them. 727 matches have no Bet&Win odds, so I skip them only for Bet&Win. Here are basic statistics of the odds for your selection:")
+    st.dataframe(df[["B365H", "B365D", "B365A", "BWH", "BWD", "BWA"]].describe().round(2))
     st.write("Bookmakers have to include all of this + some profit for themselves in their odds.")
     
 with tab3:
@@ -130,6 +152,8 @@ with tab3:
         st.write("Over all 20 seasons, margins fell. Bet365 cut them first, then Bet&Win.")
     with right:
         st.write("Over all 20 seasons, Bet365 has its lowest margins in the Premier League.")
+    st.write("**What if you bet 1 on the favourite in every match?** Over all 20 seasons, you lose with both bookmakers:")
+    st.dataframe(favourite_bets(), hide_index=True)
 
 with tab4:
     st.write("If the odds are accurate, the points lie on the dashed line. This is called calibration. H - home win, D - draw, A - away win.")
