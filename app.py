@@ -136,7 +136,7 @@ with tab2:
             st.write("Home advantage dropped sharply in the COVID season (2020 - 2021).")
         else:
             st.write("Add the 2020 - 2021 season to see how COVID changed home advantage.")
-    st.write("**About the data:** I cleaned and joined 100 files (5 leagues, 20 seasons). 9 matches had no Bet365 odds, so I removed them. 727 matches have no Bet&Win odds, so I skip them only for Bet&Win. Here are basic statistics of the odds for your selection:")
+    st.write("I cleaned and joined 100 files (5 leagues, 20 seasons). 9 matches had no Bet365 odds, so I removed them. 727 matches have no Bet&Win odds, so I skip them only for Bet&Win. Here are basic statistics of the odds for your selection:")
     st.dataframe(df[["B365H", "B365D", "B365A", "BWH", "BWD", "BWA"]].describe().round(2))
     st.write("Bookmakers have to include all of this + some profit for themselves in their odds.")
     
@@ -152,7 +152,7 @@ with tab3:
         st.write("Over all 20 seasons, margins fell. Bet365 cut them first, then Bet&Win.")
     with right:
         st.write("Over all 20 seasons, Bet365 has its lowest margins in the Premier League.")
-    st.write("**What if you bet 1 on the favourite in every match?** Over all 20 seasons, you lose with both bookmakers:")
+    st.write("What if you bet 1 on the favourite in every match? Over all 20 seasons, you lose with both bookmakers:")
     st.dataframe(favourite_bets(), hide_index=True)
 
 with tab4:
